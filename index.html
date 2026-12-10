@@ -198,7 +198,8 @@
     }
 
     .column {
-      width: 300px;
+      width: min(320px, 85vw);
+      min-width: 260px;
       background: var(--bg);
       border-radius: var(--radius);
       display: flex;
@@ -432,31 +433,38 @@
 
     .card-deadline {
       margin-top: 8px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
       background: rgba(99, 102, 241, 0.12);
       color: var(--primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       width: 100%;
+      box-sizing: border-box;
+    }
+
+    .card-deadline > span {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .card-deadline .done-btn {
       flex-shrink: 0;
-      width: 22px;
-      height: 22px;
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
       border-radius: 50%;
-      border: 1px solid currentColor;
+      border: 1.5px solid currentColor;
       background: transparent;
       color: inherit;
-      font-size: 0.75rem;
+      font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -464,9 +472,11 @@
       justify-content: center;
       padding: 0;
       transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .card-deadline .done-btn:hover {
+    .card-deadline .done-btn:hover,
+    .card-deadline .done-btn:active {
       background: var(--success);
       border-color: var(--success);
       color: white;
@@ -986,6 +996,21 @@
     }
 
     /* Responsive */
+    /* Десктоп — шире колонки, больше воздуха */
+    @media (min-width: 1100px) {
+      .column {
+        width: 340px;
+      }
+
+      .kanban-wrapper {
+        padding: 20px;
+      }
+
+      .kanban {
+        gap: 16px;
+      }
+    }
+
     @media (max-width: 768px) {
       .sidebar {
         position: fixed;
@@ -1009,7 +1034,22 @@
       }
 
       .column {
-        width: 280px;
+        width: min(300px, 82vw);
+        min-width: 260px;
+      }
+
+      .kanban-wrapper {
+        padding: 12px;
+      }
+
+      .card {
+        padding: 14px;
+      }
+
+      .card-deadline .done-btn {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
       }
 
       .stats-grid {
@@ -1024,6 +1064,19 @@
 
       .logo {
         font-size: 1.3rem;
+      }
+
+      .column {
+        width: min(290px, 88vw);
+      }
+
+      .card-right {
+        max-width: 46%;
+      }
+
+      .card-deadline {
+        font-size: 0.75rem;
+        padding: 8px;
       }
     }
 
@@ -2320,4 +2373,3 @@
   </script>
 </body>
 </html>
-
