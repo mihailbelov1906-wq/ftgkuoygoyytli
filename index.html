@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MY CRM</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-sidebar: #ffffff;
+      --bg-header: #ffffff;
+      --text: #1a1d23;
+      --text-secondary: #6b7280;
+      --border: #e5e7eb;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --shadow: 0 4px 12px rgba(0,0,0,0.08);
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --success: #10b981;
+      --danger: #ef4444;
+      --radius: 12px;
+      --sidebar-width: 220px;
+      --header-height: 60px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1117;
+      --bg-card: #1a1d27;
+      --bg-sidebar: #161822;
+      --bg-header: #161822;
+      --text: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --border: #2d3142;
+      --primary: #818cf8;
+      --primary-hover: #6366f1;
+      --shadow: 0 4px 16px rgba(0,0,0,0.4);
+      --shadow-sm: 0 1px 4px rgba(0,0,0,0.3);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* Header */
+    .header {
+      height: var(--header-height);
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 100;
+      padding: 0 16px;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .theme-toggle {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+      padding: 0;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .theme-toggle svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Layout */
+    .app {
+      display: flex;
+      height: calc(100vh - var(--header-height));
+      height: calc(100dvh - var(--header-height));
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      flex-shrink: 0;
+      transition: transform 0.3s;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+      margin-bottom: 4px;
+      user-select: none;
+    }
+
+    .nav-item:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .nav-item span.icon {
+      font-size: 1.25rem;
+      width: 28px;
+      text-align: center;
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .page {
+      display: none;
+      flex: 1;
+      overflow: hidden;
+      flex-direction: column;
+    }
+
+    .page.active {
+      display: flex;
+    }
+
+    /* ===== KANBAN ===== */
+    .kanban-wrapper {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .kanban {
+      display: flex;
+      gap: 14px;
+      height: 100%;
+      min-width: max-content;
+    }
+
+    .column {
+      width: 300px;
+      background: var(--bg);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .column-header {
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .column-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .column-count {
+      background: var(--border);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    .column-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 80px;
+    }
+
+    .column-body.drag-over {
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    .add-btn {
+      margin: 0 12px 12px;
+      padding: 10px;
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .add-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: rgba(99, 102, 241, 0.05);
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      cursor: grab;
+      transition: box-shadow 0.2s, transform 0.15s;
+      position: relative;
+      user-select: none;
+    }
+
+    .card:active {
+      cursor: grabbing;
+    }
+
+    .card.dragging {
+      opacity: 0.5;
+      transform: scale(0.98);
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow);
+    }
+
+    .card-body {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .card-left {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-right {
+      flex: 0 0 auto;
+      max-width: 48%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      text-align: right;
+    }
+
+    .card-name {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .card-sum {
+      color: var(--success);
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: white;
+    }
+
+    .badge-telegram { background: #0088cc; }
+    .badge-instagram { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
+    .badge-whatsapp { background: #25d366; }
+    .badge-vk { background: #0077ff; }
+    .badge-other { background: #6b7280; }
+
+    .card-nick {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.35;
+    }
+
+    .card-service {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      line-height: 1.3;
+    }
+
+    .card-status {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--primary);
+      display: inline-block;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-status.st-green {
+      background: rgba(16, 185, 129, 0.15);
+      color: #059669;
+    }
+    .card-status.st-orange {
+      background: rgba(245, 158, 11, 0.15);
+      color: #d97706;
+    }
+    .card-status.st-red {
+      background: rgba(239, 68, 68, 0.15);
+      color: #dc2626;
+    }
+    .card-status.st-blue {
+      background: rgba(59, 130, 246, 0.15);
+      color: #2563eb;
+    }
+    .card-status.st-purple {
+      background: rgba(139, 92, 246, 0.15);
+      color: #7c3aed;
+    }
+    .card-status.st-gray {
+      background: rgba(107, 114, 128, 0.15);
+      color: #6b7280;
+    }
+
+    .card-created {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      opacity: 0.9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .card-notes {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+      word-break: break-word;
+    }
+
+    .card-deadline {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.12);
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .card-deadline .done-btn {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: all 0.15s;
+    }
+
+    .card-deadline .done-btn:hover {
+      background: var(--success);
+      border-color: var(--success);
+      color: white;
+    }
+
+    .card-deadline.soon {
+      background: rgba(245, 158, 11, 0.15);
+      color: #d97706;
+    }
+
+    .card-deadline.overdue {
+      background: rgba(239, 68, 68, 0.15);
+      color: #dc2626;
+    }
+
+    .card-deadline.done {
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+    }
+
+    .deadline-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .deadline-row input[type="date"] {
+      flex: 1.2;
+    }
+
+    .deadline-row input[type="time"] {
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      min-height: 28px;
+    }
+
+    .card-attach {
+      font-size: 0.9rem;
+      opacity: 0.7;
+    }
+
+    .next-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: white;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, background 0.2s;
+      margin-left: auto;
+    }
+
+    .next-btn:hover {
+      background: var(--primary-hover);
+      transform: scale(1.1);
+    }
+
+    /* ===== TASKS ===== */
+    .tasks-page {
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .page-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .task-item.soon {
+      border-color: #f59e0b;
+    }
+
+    .task-item.overdue {
+      border-color: #ef4444;
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .task-text {
+      font-size: 0.95rem;
+    }
+
+    .task-deadline {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .task-deadline.soon {
+      color: #d97706;
+      font-weight: 600;
+    }
+
+    .task-deadline.overdue {
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    .task-open {
+      background: var(--primary);
+      color: white;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .task-open:hover {
+      background: var(--primary-hover);
+      transform: scale(1.1);
+    }
+
+    .task-delete {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.2s;
+    }
+
+    .task-delete:hover {
+      color: var(--danger);
+    }
+
+    /* ===== ANALYTICS ===== */
+    .analytics-page {
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* ===== ACCOUNT ===== */
+    .account-page {
+      padding: 20px;
+      overflow-y: auto;
+      max-width: 480px;
+    }
+
+    .avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: white;
+      font-size: 2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .form-group textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    /* ===== MODALS ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: modalIn 0.25s ease;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: var(--text-secondary);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .modal-close:hover {
+      background: var(--bg);
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 18px;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: var(--bg-card);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* History */
+    .history-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-date {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    /* File preview */
+    .file-preview {
+      margin-top: 10px;
+      padding: 10px;
+      background: var(--bg);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .file-preview img {
+      max-width: 80px;
+      max-height: 60px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    .file-preview .file-icon {
+      font-size: 1.5rem;
+    }
+
+    .file-name {
+      font-size: 0.85rem;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-remove {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    /* Mobile sidebar toggle */
+    .menu-toggle {
+      display: none;
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 90;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: var(--header-height);
+        bottom: 0;
+        z-index: 95;
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-overlay.open {
+        display: block;
+      }
+
+      .menu-toggle {
+        display: block;
+      }
+
+      .column {
+        width: 280px;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .logo {
+        font-size: 1.3rem;
+      }
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    /* Dynamic fields */
+    .dynamic-fields {
+      margin-top: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <button class="menu-toggle" id="menuToggle" aria-label="Меню">☰</button>
+    <div class="logo">MY CRM</div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Тема"></button>
+  </header>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-item active" data-page="deals">
+        <span class="icon">📋</span> Сделки
+      </div>
+      <div class="nav-item" data-page="tasks">
+        <span class="icon">✅</span> Задачи
+      </div>
+      <div class="nav-item" data-page="analytics">
+        <span class="icon">📊</span> Аналитика
+      </div>
+      <div class="nav-item" data-page="account">
+        <span class="icon">👤</span> Аккаунт
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- DEALS PAGE -->
+      <div class="page active" id="page-deals">
+        <div class="kanban-wrapper">
+          <div class="kanban" id="kanban"></div>
+        </div>
+      </div>
+
+      <!-- TASKS PAGE -->
+      <div class="page" id="page-tasks">
+        <div class="tasks-page">
+          <div class="page-header">
+            <h2 class="page-title">Задачи</h2>
+            <button class="btn btn-primary" id="addTaskBtn">+ Новая</button>
+          </div>
+          <div class="task-list" id="taskList"></div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS PAGE -->
+      <div class="page" id="page-analytics">
+        <div class="analytics-page">
+          <div class="page-header">
+            <h2 class="page-title">Аналитика</h2>
+          </div>
+          <div class="stats-grid" id="statsGrid"></div>
+        </div>
+      </div>
+
+      <!-- ACCOUNT PAGE -->
+      <div class="page" id="page-account">
+        <div class="account-page">
+          <div class="page-header">
+            <h2 class="page-title">Аккаунт</h2>
+          </div>
+          <div class="avatar" id="avatar">F</div>
+          <div class="form-group">
+            <label>Имя профиля</label>
+            <input type="text" id="profileName" placeholder="Ваше имя" />
+          </div>
+          <button class="btn btn-primary" id="saveProfileBtn" style="margin-bottom: 24px;">Сохранить</button>
+          <button class="btn btn-danger" id="resetDataBtn">Удалить все данные</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: New Lead -->
+  <div class="modal-overlay" id="modalNewLead">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Новый лид</div>
+        <button class="modal-close" data-close="modalNewLead">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Имя *</label>
+          <input type="text" id="newName" placeholder="Имя клиента" required />
+        </div>
+        <div class="form-group">
+          <label>Платформа</label>
+          <select id="newPlatform">
+            <option value="Telegram">Telegram</option>
+            <option value="Instagram">Instagram</option>
+            <option value="WhatsApp">WhatsApp</option>
+            <option value="VK">VK</option>
+            <option value="Другое">Другое</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Никнейм</label>
+          <input type="text" id="newNick" placeholder="@username" />
+        </div>
+        <div class="form-group">
+          <label>Услуга</label>
+          <input type="text" id="newService" placeholder="Дизайн, монтаж, сайт..." />
+        </div>
+        <div class="form-group">
+          <label>Сумма</label>
+          <input type="number" id="newSum" placeholder="0" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Ссылка</label>
+          <input type="text" id="newLink" placeholder="Ссылка на диалог / профиль" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="modalNewLead">Отмена</button>
+        <button class="btn btn-primary" id="createLeadBtn">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Card Detail -->
+  <div class="modal-overlay" id="modalCard">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Карточка клиента</div>
+        <button class="modal-close" data-close="modalCard">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs">
+          <div class="tab active" data-tab="details">Детали</div>
+          <div class="tab" data-tab="history">История</div>
+        </div>
+
+        <div class="tab-content active" id="tab-details">
+          <div class="form-group">
+            <label>Имя</label>
+            <input type="text" id="editName" />
+          </div>
+          <div class="form-group">
+            <label>Платформа</label>
+            <select id="editPlatform">
+              <option value="Telegram">Telegram</option>
+              <option value="Instagram">Instagram</option>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="VK">VK</option>
+              <option value="Другое">Другое</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Никнейм</label>
+            <input type="text" id="editNick" />
+          </div>
+          <div class="form-group">
+            <label>Услуга</label>
+            <input type="text" id="editService" />
+          </div>
+          <div class="form-group">
+            <label>Сумма</label>
+            <input type="number" id="editSum" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Ссылка</label>
+            <input type="text" id="editLink" />
+          </div>
+          <div class="form-group">
+            <label>Текущий этап сделки</label>
+            <select id="editStage"></select>
+          </div>
+
+          <!-- Dynamic fields -->
+          <div class="dynamic-fields" id="dynFields"></div>
+
+          <div class="form-group">
+            <label>Заметки</label>
+            <textarea id="editNotes" placeholder="Любые записи..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Файл</label>
+            <input type="file" id="editFile" accept="image/*,.pdf,.doc,.docx,.txt,.zip" />
+            <div id="filePreview" class="file-preview hidden"></div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-history">
+          <div id="historyList"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="deleteCardBtn" style="margin-right: auto;">Удалить</button>
+        <button class="btn btn-secondary" data-close="modalCard">Отмена</button>
+        <button class="btn btn-primary" id="saveCardBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Task -->
+  <div class="modal-overlay" id="modalNewTask">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Новая задача</div>
+        <button class="modal-close" data-close="modalNewTask">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Текст задачи *</label>
+          <input type="text" id="taskText" placeholder="Что нужно сделать" />
+        </div>
+        <div class="form-group">
+          <label>Дедлайн</label>
+          <input type="date" id="taskDeadline" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="modalNewTask">Отмена</button>
+        <button class="btn btn-primary" id="createTaskBtn">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== CONSTANTS ==========
+    const STAGES = [
+      'Лиды',
+      'Переговоры',
+      'Разбор',
+      'Созвон/Тест',
+      'В работе',
+      'Сдано',
+      'Завершено'
+    ];
+
+    const PLATFORM_BADGE = {
+      'Telegram': 'badge-telegram',
+      'Instagram': 'badge-instagram',
+      'WhatsApp': 'badge-whatsapp',
+      'VK': 'badge-vk',
+      'Другое': 'badge-other'
+    };
+
+    const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+    // ========== STATE ==========
+    let deals = [];
+    let tasks = [];
+    let profile = { name: 'Фрилансер' };
+    let currentCardId = null;
+    let dragCardId = null;
+
+    // ========== THEME ICON ==========
+    function setThemeIcon(theme) {
+      const btn = document.getElementById('themeToggle');
+      if (!btn) return;
+      // Минималистичные SVG: луна для светлой темы (клик → тёмная), солнце для тёмной
+      if (theme === 'dark') {
+        btn.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+      } else {
+        btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+      }
+    }
+
+    // ========== STORAGE ==========
+    function loadData() {
+      try {
+        deals = JSON.parse(localStorage.getItem('crm') || '[]');
+        tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        profile = JSON.parse(localStorage.getItem('profile') || '{"name":"Фрилансер"}');
+        const theme = localStorage.getItem('th') || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        setThemeIcon(theme);
+      } catch (e) {
+        deals = [];
+        tasks = [];
+        profile = { name: 'Фрилансер' };
+      }
+    }
+
+    function saveDeals() {
+      localStorage.setItem('crm', JSON.stringify(deals));
+    }
+
+    function saveTasks() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function saveProfile() {
+      localStorage.setItem('profile', JSON.stringify(profile));
+    }
+
+    // ========== HELPERS ==========
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function formatDate(ts) {
+      const d = new Date(ts);
+      const day = String(d.getDate()).padStart(2, '0');
+      const mon = MONTHS[d.getMonth()];
+      const h = String(d.getHours()).padStart(2, '0');
+      const m = String(d.getMinutes()).padStart(2, '0');
+      return `${day} ${mon}, ${h}:${m}`;
+    }
+
+    function formatSum(n) {
+      if (!n && n !== 0) return '—';
+      return Number(n).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function addHistory(card, text) {
+      if (!card.history) card.history = [];
+      card.history.unshift({ text, ts: Date.now() });
+    }
+
+    // ========== RENDER KANBAN ==========
+    function renderKanban() {
+      const container = document.getElementById('kanban');
+      container.innerHTML = '';
+
+      STAGES.forEach((stage, idx) => {
+        const colDeals = deals.filter(d => d.stage === stage);
+        const col = document.createElement('div');
+        col.className = 'column';
+        col.dataset.stage = stage;
+
+        col.innerHTML = `
+          <div class="column-header">
+            <span class="column-title">${stage}</span>
+            <span class="column-count">${colDeals.length}</span>
+          </div>
+          <div class="column-body" data-stage="${stage}"></div>
+          ${idx === 0 ? '<button class="add-btn" id="addLeadBtn">+ Добавить</button>' : ''}
+        `;
+
+        const body = col.querySelector('.column-body');
+
+        // Drag & drop handlers
+        body.addEventListener('dragover', e => {
+          e.preventDefault();
+          body.classList.add('drag-over');
+        });
+        body.addEventListener('dragleave', () => body.classList.remove('drag-over'));
+        body.addEventListener('drop', e => {
+          e.preventDefault();
+          body.classList.remove('drag-over');
+          if (dragCardId) {
+            moveCard(dragCardId, stage);
+            dragCardId = null;
+          }
+        });
+
+        colDeals.forEach(deal => {
+          body.appendChild(createCardEl(deal, idx));
+        });
+
+        container.appendChild(col);
+      });
+
+      // Bind add button
+      const addBtn = document.getElementById('addLeadBtn');
+      if (addBtn) {
+        addBtn.onclick = () => openModal('modalNewLead');
+      }
+    }
+
+    function createCardEl(deal, stageIdx) {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.draggable = true;
+      el.dataset.id = deal.id;
+
+      const badgeClass = PLATFORM_BADGE[deal.platform] || 'badge-other';
+      const hasFile = deal.file && deal.file.data;
+
+      // Дедлайн / статус выполнения
+      let deadlineHtml = '';
+      const dlLabel = getDeadlineLabel(deal.stage);
+
+      if (deal.deadlineCompleted && dlLabel) {
+        // Выполнено — показываем статус вместо даты
+        deadlineHtml = `<div class="card-deadline done">✓ ${getCompletedLabel(deal.stage)}</div>`;
+      } else {
+        let dlValue = deal.deadline || '';
+        if (!dlValue && deal.stage === 'Разбор' && deal.dynRazborDeadline) dlValue = deal.dynRazborDeadline;
+        if (!dlValue && deal.stage === 'Созвон/Тест' && deal.dynDateTime) dlValue = deal.dynDateTime;
+
+        if (dlLabel && dlValue) {
+          const urgency = getDeadlineUrgency(dlValue);
+          const label = formatDeadlineShort(dlValue);
+          deadlineHtml = `
+            <div class="card-deadline ${urgency}">
+              <span>⏰ ${dlLabel} ${label}</span>
+              <button class="done-btn" data-done="${deal.id}" title="Отметить выполненным">✓</button>
+            </div>`;
+        }
+      }
+
+      // Статус этапа (разбор / переговоры / созвон и т.д.)
+      let statusHtml = '';
+      const stageStatus = getStageStatus(deal);
+      if (stageStatus) {
+        const stClass = getStatusColorClass(stageStatus);
+        statusHtml = `<div class="card-status ${stClass}">${escapeHtml(stageStatus)}</div>`;
+      }
+
+      // Превью заметок (1–2 строки)
+      let notesHtml = '';
+      if (deal.notes && deal.notes.trim()) {
+        notesHtml = `<div class="card-notes">${escapeHtml(deal.notes.trim())}</div>`;
+      }
+
+      // Дата попадания в CRM
+      let createdHtml = '';
+      if (deal.createdAt) {
+        createdHtml = `<div class="card-created">📅 ${formatDate(deal.createdAt)}</div>`;
+      }
+
+      const serviceHtml = deal.service
+        ? `<div class="card-service">${escapeHtml(deal.service)}</div>`
+        : '';
+      const nickHtml = deal.nick
+        ? `<div class="card-nick">${escapeHtml(deal.nick)}</div>`
+        : '';
+
+      el.innerHTML = `
+        <div class="card-body">
+          <div class="card-left">
+            <div class="card-name">${escapeHtml(deal.name || 'Без имени')}</div>
+            <div class="card-sum">${formatSum(deal.sum)}</div>
+            <div class="card-meta">
+              <span class="badge ${badgeClass}">${escapeHtml(deal.platform || 'Другое')}</span>
+            </div>
+            ${nickHtml}
+          </div>
+          <div class="card-right">
+            ${statusHtml}
+            ${serviceHtml}
+            ${createdHtml}
+          </div>
+        </div>
+        ${notesHtml}
+        ${deadlineHtml}
+        <div class="card-footer">
+          ${hasFile ? '<span class="card-attach">📎</span>' : '<span></span>'}
+          ${stageIdx < STAGES.length - 1 ? `<button class="next-btn" data-next="${deal.id}" title="Следующий этап">→</button>` : ''}
+        </div>
+      `;
+
+      el.addEventListener('dragstart', e => {
+        dragCardId = deal.id;
+        el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      el.addEventListener('dragend', () => {
+        el.classList.remove('dragging');
+        dragCardId = null;
+      });
+
+      el.addEventListener('click', e => {
+        if (e.target.closest('.next-btn') || e.target.closest('.done-btn')) return;
+        openCard(deal.id);
+      });
+
+      const nextBtn = el.querySelector('.next-btn');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          const nextStage = STAGES[stageIdx + 1];
+          moveCard(deal.id, nextStage);
+        });
+      }
+
+      const doneBtn = el.querySelector('.done-btn');
+      if (doneBtn) {
+        doneBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          markDeadlineDone(deal.id);
+        });
+      }
+
+      return el;
+    }
+
+    function markDeadlineDone(dealId) {
+      const deal = deals.find(d => d.id === dealId);
+      if (!deal) return;
+      deal.deadline = '';
+      deal.dynRazborDeadline = '';
+      deal.dynDateTime = '';
+      deal.deadlineCompleted = true;
+      // Убираем связанную авто-задачу
+      tasks = tasks.filter(t => !(t.linkedDealId === dealId && t.isAutoDeadline));
+      saveDeals();
+      saveTasks();
+      renderKanban();
+      if (document.getElementById('page-tasks').classList.contains('active')) {
+        renderTasks();
+      }
+    }
+
+    function formatDeadlineShort(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      const day = String(d.getDate()).padStart(2, '0');
+      const mon = MONTHS[d.getMonth()];
+      const h = String(d.getHours()).padStart(2, '0');
+      const m = String(d.getMinutes()).padStart(2, '0');
+      return `${day} ${mon}, ${h}:${m}`;
+    }
+
+    function getDeadlineUrgency(iso) {
+      if (!iso) return '';
+      const now = new Date();
+      const dl = new Date(iso);
+      if (isNaN(dl.getTime())) return '';
+      const diffH = (dl - now) / (1000 * 60 * 60);
+      if (diffH < 0) return 'overdue';
+      if (diffH < 24) return 'soon';
+      return '';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function moveCard(id, newStage) {
+      const deal = deals.find(d => d.id === id);
+      if (!deal || deal.stage === newStage) return;
+      const oldStage = deal.stage;
+      deal.stage = newStage;
+      // При смене этапа дедлайн и статус «завершён» обнуляются
+      deal.deadline = '';
+      deal.deadlineCompleted = false;
+      deal.dynRazborDeadline = '';
+      deal.dynDateTime = '';
+      // Карточка уходит в конец списка (вниз колонки)
+      deals = deals.filter(d => d.id !== id);
+      deals.push(deal);
+      addHistory(deal, `Этап: ${oldStage} → ${newStage}`);
+      syncDeadlineTask(deal);
+      saveDeals();
+      renderKanban();
+      if (document.getElementById('page-analytics').classList.contains('active')) {
+        renderAnalytics();
+      }
+    }
+
+    // ========== CARD MODAL ==========
+    function openCard(id) {
+      currentCardId = id;
+      const deal = deals.find(d => d.id === id);
+      if (!deal) return;
+
+      document.getElementById('editName').value = deal.name || '';
+      document.getElementById('editPlatform').value = deal.platform || 'Telegram';
+      document.getElementById('editNick').value = deal.nick || '';
+      document.getElementById('editService').value = deal.service || '';
+      document.getElementById('editSum').value = deal.sum || '';
+      document.getElementById('editLink').value = deal.link || '';
+      document.getElementById('editNotes').value = deal.notes || '';
+
+      // Stage select
+      const stageSelect = document.getElementById('editStage');
+      stageSelect.innerHTML = STAGES.map(s => `<option value="${s}" ${s === deal.stage ? 'selected' : ''}>${s}</option>`).join('');
+
+      // Dynamic fields
+      renderDynamicFields(deal);
+
+      // File preview
+      renderFilePreview(deal);
+
+      // History
+      renderHistory(deal);
+
+      // Reset tabs
+      document.querySelectorAll('#modalCard .tab').forEach(t => t.classList.remove('active'));
+      document.querySelector('#modalCard .tab[data-tab="details"]').classList.add('active');
+      document.querySelectorAll('#modalCard .tab-content').forEach(c => c.classList.remove('active'));
+      document.getElementById('tab-details').classList.add('active');
+
+      // Clear file input
+      document.getElementById('editFile').value = '';
+
+      openModal('modalCard');
+    }
+
+    // Подписи дедлайнов по этапам
+    const DEADLINE_LABELS = {
+      'Лиды': 'Связаться',
+      'Переговоры': 'Написать',
+      'Разбор': 'Скинуть разбор',
+      'Созвон/Тест': 'Созвон / Тест',
+      'В работе': 'Сдать',
+      'Сдано': 'Проверить',
+      'Завершено': null
+    };
+
+    const COMPLETED_LABELS = {
+      'Лиды': 'Связаться — готово',
+      'Переговоры': 'Переговоры завершены',
+      'Разбор': 'Разбор завершён',
+      'Созвон/Тест': 'Созвон завершён',
+      'В работе': 'Сдано',
+      'Сдано': 'Проверено',
+      'Завершено': null
+    };
+
+    function getDeadlineLabel(stage) {
+      return DEADLINE_LABELS[stage] || 'Дедлайн';
+    }
+
+    function getCompletedLabel(stage) {
+      return COMPLETED_LABELS[stage] || 'Выполнено';
+    }
+
+    // Текст статуса для отображения на карточке канбана
+    function getStageStatus(deal) {
+      if (!deal) return '';
+      if (deal.stage === 'Лиды' && deal.dynLeadStatus) return deal.dynLeadStatus;
+      if (deal.stage === 'Переговоры' && deal.dynResult) return deal.dynResult;
+      if (deal.stage === 'Разбор' && deal.dynRazbor) return deal.dynRazbor;
+      if (deal.stage === 'Созвон/Тест' && deal.dynCallStatus) return deal.dynCallStatus;
+      if (deal.stage === 'В работе' && deal.dynWorkStatus) return deal.dynWorkStatus;
+      if (deal.stage === 'Сдано' && deal.dynSdaStatus) return deal.dynSdaStatus;
+      return '';
+    }
+
+    // Цвет статуса — сразу понятно без чтения
+    function getStatusColorClass(status) {
+      const map = {
+        // Лиды
+        'Новый': 'st-blue',
+        'Связались': 'st-purple',
+        'Ждём ответ': 'st-orange',
+        'Повторный': 'st-purple',
+        'Не целевой': 'st-red',
+        // Переговоры
+        'Заинтересован': 'st-green',
+        'Думает': 'st-orange',
+        'Отказ': 'st-red',
+        // Разбор
+        'Назначен': 'st-blue',
+        'В процессе': 'st-orange',
+        'Отправлен': 'st-purple',
+        'Ответ получен': 'st-green',
+        // Созвон/Тест
+        'Проведён': 'st-green',
+        'Не состоялся': 'st-red',
+        'Перенесён': 'st-orange',
+        // В работе
+        'На проверке': 'st-blue',
+        'Правки': 'st-orange',
+        'Готово': 'st-green',
+        // Сдано
+        'Ожидает оплаты': 'st-orange',
+        'Оплачено': 'st-green',
+        'Доработки': 'st-red'
+      };
+      return map[status] || '';
+    }
+
+    function optList(options, selected) {
+      return options.map(o =>
+        `<option value="${o}" ${selected === o ? 'selected' : ''}>${o}</option>`
+      ).join('');
+    }
+
+    function renderDynamicFields(deal) {
+      const container = document.getElementById('dynFields');
+      const stage = document.getElementById('editStage').value || deal.stage;
+      let html = '';
+
+      if (stage === 'Лиды') {
+        html += `
+          <div class="form-group">
+            <label>Статус лида</label>
+            <select id="dynLeadStatus">
+              <option value="">—</option>
+              ${optList(['Новый', 'Связались', 'Ждём ответ', 'Повторный', 'Не целевой'], deal.dynLeadStatus)}
+            </select>
+          </div>`;
+      } else if (stage === 'Переговоры') {
+        html += `
+          <div class="form-group">
+            <label>Результат переговоров</label>
+            <select id="dynResult">
+              <option value="">—</option>
+              ${optList(['Заинтересован', 'Думает', 'Отказ'], deal.dynResult)}
+            </select>
+          </div>`;
+      } else if (stage === 'Разбор') {
+        html += `
+          <div class="form-group">
+            <label>Статус разбора</label>
+            <select id="dynRazbor">
+              <option value="">—</option>
+              ${optList(['Назначен', 'В процессе', 'Отправлен', 'Ответ получен'], deal.dynRazbor)}
+            </select>
+          </div>`;
+      } else if (stage === 'Созвон/Тест') {
+        html += `
+          <div class="form-group">
+            <label>Статус созвона / теста</label>
+            <select id="dynCallStatus">
+              <option value="">—</option>
+              ${optList(['Назначен', 'Проведён', 'Не состоялся', 'Перенесён'], deal.dynCallStatus)}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Ссылка на встречу</label>
+            <input type="text" id="dynMeetLink" value="${escapeHtml(deal.dynMeetLink || '')}" placeholder="Zoom / Google Meet..." />
+          </div>`;
+      } else if (stage === 'В работе') {
+        html += `
+          <div class="form-group">
+            <label>Статус работы</label>
+            <select id="dynWorkStatus">
+              <option value="">—</option>
+              ${optList(['В процессе', 'На проверке', 'Правки', 'Готово'], deal.dynWorkStatus)}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Что делаем</label>
+            <textarea id="dynWhat" placeholder="Описание работ...">${escapeHtml(deal.dynWhat || '')}</textarea>
+          </div>`;
+      } else if (stage === 'Сдано') {
+        html += `
+          <div class="form-group">
+            <label>Статус сдачи</label>
+            <select id="dynSdaStatus">
+              <option value="">—</option>
+              ${optList(['Ожидает оплаты', 'Оплачено', 'Доработки'], deal.dynSdaStatus)}
+            </select>
+          </div>`;
+      }
+
+      // Универсальный дедлайн для всех этапов кроме «Завершено»
+      const dlLabel = getDeadlineLabel(stage);
+      if (dlLabel) {
+        let currentDl = deal.deadline || '';
+        if (!currentDl && stage === 'Разбор' && deal.dynRazborDeadline) currentDl = deal.dynRazborDeadline;
+        if (!currentDl && stage === 'Созвон/Тест' && deal.dynDateTime) currentDl = deal.dynDateTime;
+
+        // Разделяем на дату и время — так год всегда 4 цифры, без перескока
+        let datePart = '';
+        let timePart = '';
+        if (currentDl) {
+          datePart = currentDl.slice(0, 10);
+          timePart = currentDl.length >= 16 ? currentDl.slice(11, 16) : '';
+        }
+
+        html += `
+          <div class="form-group">
+            <label>⏰ ${dlLabel} — дата и время</label>
+            <div class="deadline-row">
+              <input type="date" id="dealDeadlineDate" value="${datePart}" />
+              <input type="time" id="dealDeadlineTime" value="${timePart}" />
+            </div>
+          </div>`;
+      }
+
+      container.innerHTML = html;
+      // Дата и время — отдельные поля. Переход на время только вручную (клик / Tab).
+      // Авто-фокус убран: иначе браузер мог перескакивать до ввода всех 4 цифр года.
+    }
+
+    function renderFilePreview(deal) {
+      const preview = document.getElementById('filePreview');
+      if (deal.file && deal.file.data) {
+        preview.classList.remove('hidden');
+        if (deal.file.type && deal.file.type.startsWith('image/')) {
+          preview.innerHTML = `
+            <img src="${deal.file.data}" alt="preview" />
+            <span class="file-name">${escapeHtml(deal.file.name)}</span>
+            <button class="file-remove" id="removeFileBtn" title="Удалить">✕</button>
+          `;
+        } else {
+          preview.innerHTML = `
+            <span class="file-icon">📄</span>
+            <span class="file-name">${escapeHtml(deal.file.name)}</span>
+            <button class="file-remove" id="removeFileBtn" title="Удалить">✕</button>
+          `;
+        }
+        document.getElementById('removeFileBtn').onclick = () => {
+          deal.file = null;
+          renderFilePreview(deal);
+        };
+      } else {
+        preview.classList.add('hidden');
+        preview.innerHTML = '';
+      }
+    }
+
+    function renderHistory(deal) {
+      const list = document.getElementById('historyList');
+      if (!deal.history || deal.history.length === 0) {
+        list.innerHTML = '<div class="empty-state">История пуста</div>';
+        return;
+      }
+      list.innerHTML = deal.history.map(h => `
+        <div class="history-item">
+          <div class="history-date">${formatDate(h.ts)}</div>
+          <div>${escapeHtml(h.text)}</div>
+        </div>
+      `).join('');
+    }
+
+    function saveCard() {
+      const deal = deals.find(d => d.id === currentCardId);
+      if (!deal) return;
+
+      const oldStage = deal.stage;
+      const newStage = document.getElementById('editStage').value;
+
+      deal.name = document.getElementById('editName').value.trim() || 'Без имени';
+      deal.platform = document.getElementById('editPlatform').value;
+      deal.nick = document.getElementById('editNick').value.trim();
+      deal.service = document.getElementById('editService').value.trim();
+      deal.sum = parseFloat(document.getElementById('editSum').value) || 0;
+      deal.link = document.getElementById('editLink').value.trim();
+      deal.notes = document.getElementById('editNotes').value;
+      deal.stage = newStage;
+
+      // Dynamic fields / статусы
+      if (newStage === 'Лиды') {
+        const el = document.getElementById('dynLeadStatus');
+        if (el) deal.dynLeadStatus = el.value;
+      } else if (newStage === 'Переговоры') {
+        const el = document.getElementById('dynResult');
+        if (el) deal.dynResult = el.value;
+      } else if (newStage === 'Разбор') {
+        const el = document.getElementById('dynRazbor');
+        if (el) deal.dynRazbor = el.value;
+      } else if (newStage === 'Созвон/Тест') {
+        const st = document.getElementById('dynCallStatus');
+        if (st) deal.dynCallStatus = st.value;
+        const ml = document.getElementById('dynMeetLink');
+        if (ml) deal.dynMeetLink = ml.value.trim();
+      } else if (newStage === 'В работе') {
+        const st = document.getElementById('dynWorkStatus');
+        if (st) deal.dynWorkStatus = st.value;
+        const el = document.getElementById('dynWhat');
+        if (el) deal.dynWhat = el.value;
+      } else if (newStage === 'Сдано') {
+        const el = document.getElementById('dynSdaStatus');
+        if (el) deal.dynSdaStatus = el.value;
+      }
+
+      // Универсальный дедлайн (дата + время отдельно)
+      const dlDate = document.getElementById('dealDeadlineDate');
+      const dlTime = document.getElementById('dealDeadlineTime');
+      if (dlDate && dlDate.value) {
+        const t = (dlTime && dlTime.value) ? dlTime.value : '00:00';
+        deal.deadline = dlDate.value + 'T' + t;
+      } else {
+        deal.deadline = '';
+      }
+
+      // Новый дедлайн или смена этапа → сбрасываем «завершён»
+      if (deal.deadline || oldStage !== newStage) {
+        deal.deadlineCompleted = false;
+      }
+
+      if (oldStage !== newStage) {
+        addHistory(deal, `Этап: ${oldStage} → ${newStage}`);
+        // При смене этапа через сохранение — карточка вниз
+        deals = deals.filter(d => d.id !== deal.id);
+        deals.push(deal);
+      }
+      addHistory(deal, 'Карточка обновлена');
+
+      // Синхронизация задачи по дедлайну
+      syncDeadlineTask(deal);
+
+      // File handling is async via change event
+      saveDeals();
+      closeModal('modalCard');
+      renderKanban();
+      if (document.getElementById('page-analytics').classList.contains('active')) {
+        renderAnalytics();
+      }
+    }
+
+    // Создаёт / обновляет / удаляет связанную задачу по дедлайну любого этапа
+    function syncDeadlineTask(deal) {
+      const existingIdx = tasks.findIndex(t => t.linkedDealId === deal.id && t.isAutoDeadline);
+      const label = getDeadlineLabel(deal.stage);
+      const hasDeadline = label && deal.deadline;
+
+      if (hasDeadline) {
+        const deadlineDate = deal.deadline.slice(0, 10);
+        const timePart = deal.deadline.length >= 16 ? deal.deadline.slice(11, 16) : '';
+        const text = `${label} — ${deal.name}${timePart ? ' в ' + timePart : ''}`;
+
+        if (existingIdx >= 0) {
+          tasks[existingIdx].text = text;
+          tasks[existingIdx].deadline = deadlineDate;
+          tasks[existingIdx].deadlineFull = deal.deadline;
+          tasks[existingIdx].stageLabel = label;
+        } else {
+          tasks.unshift({
+            id: uid(),
+            text,
+            deadline: deadlineDate,
+            deadlineFull: deal.deadline,
+            done: false,
+            linkedDealId: deal.id,
+            isAutoDeadline: true,
+            stageLabel: label,
+            createdAt: Date.now()
+          });
+        }
+        saveTasks();
+      } else if (existingIdx >= 0) {
+        tasks.splice(existingIdx, 1);
+        saveTasks();
+      }
+    }
+
+    // File input change
+    document.getElementById('editFile').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const deal = deals.find(d => d.id === currentCardId);
+      if (!deal) return;
+
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        deal.file = {
+          name: file.name,
+          type: file.type,
+          data: ev.target.result
+        };
+        addHistory(deal, `Прикреплён файл: ${file.name}`);
+        renderFilePreview(deal);
+        saveDeals();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Stage change → update dynamic fields
+    document.getElementById('editStage').addEventListener('change', function() {
+      const deal = deals.find(d => d.id === currentCardId) || {};
+      deal.stage = this.value;
+      // При смене этапа в модалке — дедлайн и «завершён» обнуляем
+      deal.deadline = '';
+      deal.deadlineCompleted = false;
+      deal.dynRazborDeadline = '';
+      deal.dynDateTime = '';
+      renderDynamicFields(deal);
+    });
+
+    // ========== NEW LEAD ==========
+    function createLead() {
+      const name = document.getElementById('newName').value.trim();
+      if (!name) {
+        document.getElementById('newName').focus();
+        return;
+      }
+
+      const deal = {
+        id: uid(),
+        name,
+        platform: document.getElementById('newPlatform').value,
+        nick: document.getElementById('newNick').value.trim(),
+        service: document.getElementById('newService').value.trim(),
+        sum: parseFloat(document.getElementById('newSum').value) || 0,
+        link: document.getElementById('newLink').value.trim(),
+        stage: 'Лиды',
+        notes: '',
+        file: null,
+        history: [{ text: 'Сделка создана', ts: Date.now() }],
+        createdAt: Date.now()
+      };
+
+      deals.push(deal);
+      saveDeals();
+      closeModal('modalNewLead');
+      clearNewLeadForm();
+      renderKanban();
+    }
+
+    function clearNewLeadForm() {
+      document.getElementById('newName').value = '';
+      document.getElementById('newPlatform').value = 'Telegram';
+      document.getElementById('newNick').value = '';
+      document.getElementById('newService').value = '';
+      document.getElementById('newSum').value = '';
+      document.getElementById('newLink').value = '';
+    }
+
+    // ========== TASKS ==========
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      if (tasks.length === 0) {
+        list.innerHTML = '<div class="empty-state">Нет задач. Добавьте первую!</div>';
+        return;
+      }
+
+      // Сортируем: сначала невыполненные, потом по дедлайну
+      const sorted = [...tasks].sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        const da = a.deadlineFull || a.deadline || '';
+        const db = b.deadlineFull || b.deadline || '';
+        return da.localeCompare(db);
+      });
+
+      list.innerHTML = sorted.map(t => {
+        const urgency = t.deadlineFull ? getDeadlineUrgency(t.deadlineFull) : '';
+        const deadlineLabel = t.deadlineFull
+          ? formatDeadlineShort(t.deadlineFull)
+          : (t.deadline || '');
+        const openBtn = t.linkedDealId
+          ? `<button class="task-open" data-deal="${t.linkedDealId}" title="Открыть карточку">↗</button>`
+          : '';
+
+        return `
+        <div class="task-item ${t.done ? 'done' : ''} ${urgency}" data-id="${t.id}">
+          <input type="checkbox" class="task-checkbox" ${t.done ? 'checked' : ''} />
+          <div class="task-body">
+            <span class="task-text">${escapeHtml(t.text)}</span>
+            ${deadlineLabel ? `<span class="task-deadline ${urgency}">⏰ ${deadlineLabel}</span>` : ''}
+          </div>
+          ${openBtn}
+          <button class="task-delete" title="Удалить">🗑</button>
+        </div>`;
+      }).join('');
+
+      list.querySelectorAll('.task-item').forEach(item => {
+        const id = item.dataset.id;
+        item.querySelector('.task-checkbox').addEventListener('change', e => {
+          const task = tasks.find(t => t.id === id);
+          if (task) {
+            task.done = e.target.checked;
+            // Авто-задача выполнена → на карточке «… завершён», дедлайн снят
+            if (task.done && task.isAutoDeadline && task.linkedDealId) {
+              const deal = deals.find(d => d.id === task.linkedDealId);
+              if (deal) {
+                deal.deadline = '';
+                deal.dynRazborDeadline = '';
+                deal.dynDateTime = '';
+                deal.deadlineCompleted = true;
+                saveDeals();
+                tasks = tasks.filter(t => t.id !== id);
+                saveTasks();
+                renderKanban();
+                renderTasks();
+                return;
+              }
+            }
+            saveTasks();
+            renderTasks();
+          }
+        });
+        item.querySelector('.task-delete').addEventListener('click', () => {
+          const task = tasks.find(t => t.id === id);
+          // Удаление авто-задачи — просто убираем дедлайн, без «завершён»
+          if (task && task.isAutoDeadline && task.linkedDealId) {
+            const deal = deals.find(d => d.id === task.linkedDealId);
+            if (deal) {
+              deal.deadline = '';
+              deal.dynRazborDeadline = '';
+              deal.dynDateTime = '';
+              deal.deadlineCompleted = false;
+              saveDeals();
+              renderKanban();
+            }
+          }
+          tasks = tasks.filter(t => t.id !== id);
+          saveTasks();
+          renderTasks();
+        });
+        const openBtn = item.querySelector('.task-open');
+        if (openBtn) {
+          openBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            const dealId = openBtn.dataset.deal;
+            // Переключаемся на сделки и открываем карточку
+            switchPage('deals');
+            setTimeout(() => openCard(dealId), 50);
+          });
+        }
+      });
+    }
+
+    function createTask() {
+      const text = document.getElementById('taskText').value.trim();
+      if (!text) {
+        document.getElementById('taskText').focus();
+        return;
+      }
+      tasks.unshift({
+        id: uid(),
+        text,
+        deadline: document.getElementById('taskDeadline').value || '',
+        done: false,
+        createdAt: Date.now()
+      });
+      saveTasks();
+      closeModal('modalNewTask');
+      document.getElementById('taskText').value = '';
+      document.getElementById('taskDeadline').value = '';
+      renderTasks();
+    }
+
+    // ========== ANALYTICS ==========
+    function renderAnalytics() {
+      const totalSum = deals.reduce((s, d) => s + (Number(d.sum) || 0), 0);
+      const earned = deals
+        .filter(d => d.stage === 'Завершено')
+        .reduce((s, d) => s + (Number(d.sum) || 0), 0);
+      const total = deals.length;
+      const completed = deals.filter(d => d.stage === 'Завершено').length;
+      const conversion = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-card">
+          <div class="stat-value">${formatSum(totalSum)}</div>
+          <div class="stat-label">Сумма всех сделок</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">${formatSum(earned)}</div>
+          <div class="stat-label">Заработано (Завершено)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">${conversion}%</div>
+          <div class="stat-label">Конверсия в продажу</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">${total}</div>
+          <div class="stat-label">Всего сделок</div>
+        </div>
+      `;
+    }
+
+    // ========== ACCOUNT ==========
+    function renderAccount() {
+      const name = profile.name || 'Фрилансер';
+      document.getElementById('avatar').textContent = name.charAt(0).toUpperCase();
+      document.getElementById('profileName').value = name;
+    }
+
+    // ========== MODALS ==========
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // ========== NAVIGATION ==========
+    function switchPage(page) {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(`page-${page}`).classList.add('active');
+
+      if (page === 'tasks') renderTasks();
+      if (page === 'analytics') renderAnalytics();
+      if (page === 'account') renderAccount();
+
+      // Close mobile sidebar
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('open');
+    }
+
+    // ========== INIT ==========
+    function init() {
+      loadData();
+      renderKanban();
+      renderAccount();
+
+      // Theme toggle
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme') || 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('th', next);
+        setThemeIcon(next);
+      });
+
+      // Navigation
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => switchPage(item.dataset.page));
+      });
+
+      // Mobile menu
+      document.getElementById('menuToggle').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('sidebarOverlay').classList.toggle('open');
+      });
+      document.getElementById('sidebarOverlay').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('open');
+      });
+
+      // Modal close buttons
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+
+      // Close modal on overlay click
+      document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', e => {
+          if (e.target === overlay) closeModal(overlay.id);
+        });
+      });
+
+      // New lead
+      document.getElementById('createLeadBtn').addEventListener('click', createLead);
+
+      // Card save / delete
+      document.getElementById('saveCardBtn').addEventListener('click', saveCard);
+      document.getElementById('deleteCardBtn').addEventListener('click', () => {
+        if (!confirm('Удалить эту карточку?')) return;
+        deals = deals.filter(d => d.id !== currentCardId);
+        saveDeals();
+        closeModal('modalCard');
+        renderKanban();
+      });
+
+      // Tabs in card modal
+      document.querySelectorAll('#modalCard .tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#modalCard .tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('#modalCard .tab-content').forEach(c => c.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+        });
+      });
+
+      // Tasks
+      document.getElementById('addTaskBtn').addEventListener('click', () => openModal('modalNewTask'));
+      document.getElementById('createTaskBtn').addEventListener('click', createTask);
+
+      // Account
+      document.getElementById('saveProfileBtn').addEventListener('click', () => {
+        profile.name = document.getElementById('profileName').value.trim() || 'Фрилансер';
+        saveProfile();
+        renderAccount();
+      });
+
+      document.getElementById('resetDataBtn').addEventListener('click', () => {
+        if (!confirm('Удалить ВСЕ данные? Это действие нельзя отменить.')) return;
+        localStorage.removeItem('crm');
+        localStorage.removeItem('tasks');
+        localStorage.removeItem('profile');
+        localStorage.removeItem('th');
+        deals = [];
+        tasks = [];
+        profile = { name: 'Фрилансер' };
+        document.documentElement.setAttribute('data-theme', 'light');
+        setThemeIcon('light');
+        renderKanban();
+        renderTasks();
+        renderAnalytics();
+        renderAccount();
+        switchPage('deals');
+      });
+
+      // Keyboard: Escape closes modals
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-overlay.open').forEach(m => closeModal(m.id));
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
+
