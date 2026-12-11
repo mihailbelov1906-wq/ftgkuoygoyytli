@@ -287,6 +287,22 @@
       user-select: none;
     }
 
+    .card.has-heat {
+      padding-top: 28px;
+    }
+
+    .card-heat-corner {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      letter-spacing: 0.02em;
+      z-index: 2;
+    }
+
     .card:active {
       cursor: grabbing;
     }
@@ -415,6 +431,44 @@
     .card-status.st-gray {
       background: rgba(107, 114, 128, 0.15);
       color: #6b7280;
+    }
+
+    .card-heat {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      max-width: 100%;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    .card-heat.heat-cold,
+    .card-heat-corner.heat-cold {
+      background: rgba(59, 130, 246, 0.18);
+      color: #2563eb;
+    }
+
+    .card-heat.heat-warm,
+    .card-heat-corner.heat-warm {
+      background: rgba(245, 158, 11, 0.18);
+      color: #d97706;
+    }
+
+    .card-heat.heat-hot,
+    .card-heat-corner.heat-hot {
+      background: rgba(239, 68, 68, 0.18);
+      color: #dc2626;
+    }
+
+    .btn-success {
+      background: #10b981;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #059669;
     }
 
     .card-created {
@@ -1293,6 +1347,25 @@
           </select>
         </div>
         <div class="form-group">
+          <label>Статус лида</label>
+          <select id="newLeadStatus">
+            <option value="Новый">Новый</option>
+            <option value="Связались">Связались</option>
+            <option value="Ждём ответ">Ждём ответ</option>
+            <option value="Повторный">Повторный</option>
+            <option value="Не целевой">Не целевой</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Квалификация</label>
+          <select id="newHeat">
+            <option value="">—</option>
+            <option value="cold">Холодный</option>
+            <option value="warm">Тёплый</option>
+            <option value="hot">Горячий</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label>Никнейм</label>
           <input type="text" id="newNick" placeholder="@username" />
         </div>
@@ -1330,6 +1403,25 @@
           <input type="text" id="onboardingName" placeholder="Ваше имя" />
         </div>
         <button class="btn btn-primary" id="onboardingContinue" style="width:100%; margin-top:8px; padding:14px;">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm delete all -->
+  <div class="modal-overlay" id="modalConfirmReset">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-header">
+        <div class="modal-title">Удалить все данные?</div>
+        <button class="modal-close" data-close="modalConfirmReset">×</button>
+      </div>
+      <div class="modal-body" style="text-align:center; padding-top:8px;">
+        <p style="color:var(--text-secondary); font-size:0.95rem; line-height:1.45;">
+          Будут удалены все сделки, задачи и настройки аккаунта. Это нельзя отменить.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content:center; gap:12px;">
+        <button class="btn btn-success" id="resetCancelBtn">Не удалять</button>
+        <button class="btn btn-danger" id="resetConfirmBtn">Удалить</button>
       </div>
     </div>
   </div>
@@ -1381,6 +1473,15 @@
           <div class="form-group">
             <label>Текущий этап сделки</label>
             <select id="editStage"></select>
+          </div>
+          <div class="form-group">
+            <label>Квалификация лида</label>
+            <select id="editHeat">
+              <option value="">—</option>
+              <option value="cold">Холодный</option>
+              <option value="warm">Тёплый</option>
+              <option value="hot">Горячий</option>
+            </select>
           </div>
 
           <!-- Dynamic fields -->
@@ -1685,7 +1786,20 @@
         }
       }
 
-      // Статус этапа (разбор / переговоры / созвон и т.д.)
+      // Квалификация — бейдж в правом верхнем углу карточки
+      let heatCorner = '';
+      if (deal.heat === 'cold') {
+        el.classList.add('has-heat');
+        heatCorner = `<div class="card-heat-corner heat-cold">Холодный</div>`;
+      } else if (deal.heat === 'warm') {
+        el.classList.add('has-heat');
+        heatCorner = `<div class="card-heat-corner heat-warm">Тёплый</div>`;
+      } else if (deal.heat === 'hot') {
+        el.classList.add('has-heat');
+        heatCorner = `<div class="card-heat-corner heat-hot">Горячий</div>`;
+      }
+
+      // Статус этапа
       let statusHtml = '';
       const stageStatus = getStageStatus(deal);
       if (stageStatus) {
@@ -1693,13 +1807,11 @@
         statusHtml = `<div class="card-status ${stClass}">${escapeHtml(stageStatus)}</div>`;
       }
 
-      // Превью заметок (1–2 строки)
       let notesHtml = '';
       if (deal.notes && deal.notes.trim()) {
         notesHtml = `<div class="card-notes">${escapeHtml(deal.notes.trim())}</div>`;
       }
 
-      // Дата попадания в CRM
       let createdHtml = '';
       if (deal.createdAt) {
         createdHtml = `<div class="card-created">📅 ${formatDate(deal.createdAt)}</div>`;
@@ -1713,6 +1825,7 @@
         : '';
 
       el.innerHTML = `
+        ${heatCorner}
         <div class="card-body">
           <div class="card-left">
             <div class="card-name">${escapeHtml(deal.name || 'Без имени')}</div>
@@ -1854,6 +1967,7 @@
       document.getElementById('editSum').value = deal.sum || '';
       document.getElementById('editLink').value = deal.link || '';
       document.getElementById('editNotes').value = deal.notes || '';
+      document.getElementById('editHeat').value = deal.heat || '';
 
       // Stage select
       const stageSelect = document.getElementById('editStage');
@@ -2116,6 +2230,7 @@
       deal.link = document.getElementById('editLink').value.trim();
       deal.notes = document.getElementById('editNotes').value;
       deal.stage = newStage;
+      deal.heat = document.getElementById('editHeat').value || '';
 
       // Dynamic fields / статусы
       if (newStage === 'Лиды') {
@@ -2263,6 +2378,8 @@
         sum: parseFloat(document.getElementById('newSum').value) || 0,
         link: document.getElementById('newLink').value.trim(),
         stage: 'Лиды',
+        dynLeadStatus: document.getElementById('newLeadStatus').value || 'Новый',
+        heat: document.getElementById('newHeat').value || '',
         notes: document.getElementById('newNotes').value.trim(),
         file: null,
         history: [{ text: 'Сделка создана', ts: Date.now() }],
@@ -2279,6 +2396,8 @@
     function clearNewLeadForm() {
       document.getElementById('newName').value = '';
       document.getElementById('newPlatform').value = 'Telegram';
+      document.getElementById('newLeadStatus').value = 'Новый';
+      document.getElementById('newHeat').value = '';
       document.getElementById('newNick').value = '';
       document.getElementById('newService').value = '';
       document.getElementById('newSum').value = '';
@@ -2493,6 +2612,11 @@
           card(formatSum(earnedDay), 'За день') +
           card(formatSum(earnedMonth), 'За месяц') +
           card(formatSum(earnedYear), 'За год')
+        ) +
+        section('Сумма сделок (по созданию)',
+          card(formatSum(sumDay), 'За день') +
+          card(formatSum(sumMonth), 'За месяц') +
+          card(formatSum(sumYear), 'За год')
         ) +
         section('Воронка за день', stageDayHtml) +
         section('Воронка за месяц', stageMonthHtml);
@@ -2736,7 +2860,14 @@
       });
 
       document.getElementById('resetDataBtn').addEventListener('click', () => {
-        if (!confirm('Удалить ВСЕ данные? Это действие нельзя отменить.')) return;
+        openModal('modalConfirmReset');
+      });
+
+      document.getElementById('resetCancelBtn').addEventListener('click', () => {
+        closeModal('modalConfirmReset');
+      });
+
+      document.getElementById('resetConfirmBtn').addEventListener('click', () => {
         deals = [];
         tasks = [];
         profile = { name: '', onboarded: false };
@@ -2744,6 +2875,7 @@
         document.documentElement.setAttribute('data-theme', 'light');
         setThemeIcon('light');
         saveAll();
+        closeModal('modalConfirmReset');
         renderKanban();
         renderTasks();
         renderAnalytics();
