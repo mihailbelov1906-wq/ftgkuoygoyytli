@@ -287,22 +287,6 @@
       user-select: none;
     }
 
-    .card.has-heat {
-      padding-top: 28px;
-    }
-
-    .card-heat-corner {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 5px;
-      letter-spacing: 0.02em;
-      z-index: 2;
-    }
-
     .card:active {
       cursor: grabbing;
     }
@@ -318,7 +302,7 @@
 
     .card-body {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       align-items: flex-start;
     }
 
@@ -333,8 +317,24 @@
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 5px;
+      gap: 0;
       text-align: right;
+    }
+
+    .card-right-top {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .card-right-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      margin-top: auto;
     }
 
     .card-name {
@@ -436,7 +436,7 @@
     .card-heat {
       font-size: 0.72rem;
       font-weight: 700;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 6px;
       display: inline-block;
       max-width: 100%;
@@ -444,20 +444,17 @@
       letter-spacing: 0.02em;
     }
 
-    .card-heat.heat-cold,
-    .card-heat-corner.heat-cold {
+    .card-heat.heat-cold {
       background: rgba(59, 130, 246, 0.18);
       color: #2563eb;
     }
 
-    .card-heat.heat-warm,
-    .card-heat-corner.heat-warm {
+    .card-heat.heat-warm {
       background: rgba(245, 158, 11, 0.18);
       color: #d97706;
     }
 
-    .card-heat.heat-hot,
-    .card-heat-corner.heat-hot {
+    .card-heat.heat-hot {
       background: rgba(239, 68, 68, 0.18);
       color: #dc2626;
     }
@@ -1786,18 +1783,11 @@
         }
       }
 
-      // Квалификация — бейдж в правом верхнем углу карточки
-      let heatCorner = '';
-      if (deal.heat === 'cold') {
-        el.classList.add('has-heat');
-        heatCorner = `<div class="card-heat-corner heat-cold">Холодный</div>`;
-      } else if (deal.heat === 'warm') {
-        el.classList.add('has-heat');
-        heatCorner = `<div class="card-heat-corner heat-warm">Тёплый</div>`;
-      } else if (deal.heat === 'hot') {
-        el.classList.add('has-heat');
-        heatCorner = `<div class="card-heat-corner heat-hot">Горячий</div>`;
-      }
+      // Квалификация
+      let heatHtml = '';
+      if (deal.heat === 'cold') heatHtml = `<div class="card-heat heat-cold">Холодный</div>`;
+      else if (deal.heat === 'warm') heatHtml = `<div class="card-heat heat-warm">Тёплый</div>`;
+      else if (deal.heat === 'hot') heatHtml = `<div class="card-heat heat-hot">Горячий</div>`;
 
       // Статус этапа
       let statusHtml = '';
@@ -1825,7 +1815,6 @@
         : '';
 
       el.innerHTML = `
-        ${heatCorner}
         <div class="card-body">
           <div class="card-left">
             <div class="card-name">${escapeHtml(deal.name || 'Без имени')}</div>
@@ -1836,9 +1825,14 @@
             ${nickHtml}
           </div>
           <div class="card-right">
-            ${statusHtml}
-            ${serviceHtml}
-            ${createdHtml}
+            <div class="card-right-top">
+              ${heatHtml}
+              ${statusHtml}
+            </div>
+            <div class="card-right-bottom">
+              ${serviceHtml}
+              ${createdHtml}
+            </div>
           </div>
         </div>
         ${notesHtml}
@@ -2567,11 +2561,6 @@
       const earnedDay = completedDeals.filter(d => inRange(completedTs(d), startOfDay)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
       const earnedMonth = completedDeals.filter(d => inRange(completedTs(d), startOfMonth)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
       const earnedYear = completedDeals.filter(d => inRange(completedTs(d), startOfYear)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
-
-      // Сумма всех сделок (по дате создания)
-      const sumDay = deals.filter(d => inRange(d.createdAt, startOfDay)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
-      const sumMonth = deals.filter(d => inRange(d.createdAt, startOfMonth)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
-      const sumYear = deals.filter(d => inRange(d.createdAt, startOfYear)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
 
       // Активность по этапам (вход в этап)
       function stageCount(stageName, from) {
