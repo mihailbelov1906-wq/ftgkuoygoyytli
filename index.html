@@ -723,23 +723,34 @@
 
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+    }
+
+    .stats-section {
+      margin-bottom: 28px;
+    }
+
+    .stats-section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
     }
 
     .stat-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 24px 20px;
+      padding: 18px 14px;
       box-shadow: var(--shadow-sm);
       text-align: center;
     }
 
     .stat-value {
-      font-size: 1.8rem;
+      font-size: 1.5rem;
       font-weight: 800;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       background: linear-gradient(135deg, #3b82f6, #8b5cf6);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -747,9 +758,10 @@
     }
 
     .stat-label {
-      font-size: 0.9rem;
+      font-size: 0.8rem;
       color: var(--text-secondary);
       font-weight: 500;
+      line-height: 1.3;
     }
 
     /* ===== ACCOUNT ===== */
@@ -1236,7 +1248,7 @@
           <div class="page-header">
             <h2 class="page-title">Аналитика</h2>
           </div>
-          <div class="stats-grid" id="statsGrid"></div>
+          <div id="statsRoot"></div>
         </div>
       </div>
 
@@ -2390,32 +2402,105 @@
 
     // ========== ANALYTICS ==========
     function renderAnalytics() {
-      const totalSum = deals.reduce((s, d) => s + (Number(d.sum) || 0), 0);
-      const earned = deals
-        .filter(d => d.stage === 'Завершено')
-        .reduce((s, d) => s + (Number(d.sum) || 0), 0);
-      const total = deals.length;
-      const completed = deals.filter(d => d.stage === 'Завершено').length;
-      const conversion = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      const startOfYear = new Date(now.getFullYear(), 0, 1).getTime();
 
-      document.getElementById('statsGrid').innerHTML = `
-        <div class="stat-card">
-          <div class="stat-value">${formatSum(totalSum)}</div>
-          <div class="stat-label">Сумма всех сделок</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">${formatSum(earned)}</div>
-          <div class="stat-label">Заработано (Завершено)</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">${conversion}%</div>
-          <div class="stat-label">Конверсия в продажу</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">${total}</div>
-          <div class="stat-label">Всего сделок</div>
-        </div>
-      `;
+      function inRange(ts, from) {
+        return ts && ts >= from;
+      }
+
+      // Когда сделка попала в этап (из истории) или createdAt
+      function stageEnterTs(deal, stageName) {
+        if (deal.history && deal.history.length) {
+          for (const h of deal.history) {
+            if (h.text && h.text.indexOf('→ ' + stageName) !== -1) return h.ts;
+            if (h.text && h.text.indexOf('Этап: ') === 0 && h.text.endsWith(stageName)) return h.ts;
+          }
+        }
+        if (deal.stage === stageName) return deal.createdAt || 0;
+        return 0;
+      }
+
+      function completedTs(deal) {
+        if (deal.stage !== 'Завершено') return 0;
+        return stageEnterTs(deal, 'Завершено') || deal.createdAt || 0;
+      }
+
+      const total = deals.length;
+      const totalSum = deals.reduce((s, d) => s + (Number(d.sum) || 0), 0);
+      const completedDeals = deals.filter(d => d.stage === 'Завершено');
+      const earnedAll = completedDeals.reduce((s, d) => s + (Number(d.sum) || 0), 0);
+      const conversion = total > 0 ? Math.round((completedDeals.length / total) * 100) : 0;
+
+      // Лиды = созданные сделки
+      const leadsDay = deals.filter(d => inRange(d.createdAt, startOfDay)).length;
+      const leadsMonth = deals.filter(d => inRange(d.createdAt, startOfMonth)).length;
+      const leadsYear = deals.filter(d => inRange(d.createdAt, startOfYear)).length;
+
+      // Завершённые сделки
+      const doneDay = completedDeals.filter(d => inRange(completedTs(d), startOfDay)).length;
+      const doneMonth = completedDeals.filter(d => inRange(completedTs(d), startOfMonth)).length;
+      const doneYear = completedDeals.filter(d => inRange(completedTs(d), startOfYear)).length;
+
+      // Заработано
+      const earnedDay = completedDeals.filter(d => inRange(completedTs(d), startOfDay)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
+      const earnedMonth = completedDeals.filter(d => inRange(completedTs(d), startOfMonth)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
+      const earnedYear = completedDeals.filter(d => inRange(completedTs(d), startOfYear)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
+
+      // Сумма всех сделок (по дате создания)
+      const sumDay = deals.filter(d => inRange(d.createdAt, startOfDay)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
+      const sumMonth = deals.filter(d => inRange(d.createdAt, startOfMonth)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
+      const sumYear = deals.filter(d => inRange(d.createdAt, startOfYear)).reduce((s, d) => s + (Number(d.sum) || 0), 0);
+
+      // Активность по этапам (вход в этап)
+      function stageCount(stageName, from) {
+        return deals.filter(d => inRange(stageEnterTs(d, stageName), from)).length;
+      }
+
+      const stagesTrack = ['Переговоры', 'Разбор', 'Созвон/Тест', 'В работе', 'Сдано'];
+
+      function card(value, label) {
+        return `<div class="stat-card"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`;
+      }
+
+      function section(title, cardsHtml) {
+        return `<div class="stats-section"><div class="stats-section-title">${title}</div><div class="stats-grid">${cardsHtml}</div></div>`;
+      }
+
+      let stageDayHtml = stagesTrack.map(s => card(stageCount(s, startOfDay), s + ' за день')).join('');
+      let stageMonthHtml = stagesTrack.map(s => card(stageCount(s, startOfMonth), s + ' за месяц')).join('');
+
+      document.getElementById('statsRoot').innerHTML =
+        section('Общее',
+          card(formatSum(totalSum), 'Сумма всех сделок') +
+          card(formatSum(earnedAll), 'Заработано (всего)') +
+          card(conversion + '%', 'Конверсия в продажу') +
+          card(total, 'Всего сделок')
+        ) +
+        section('Лиды',
+          card(leadsDay, 'Лиды за день') +
+          card(leadsMonth, 'Лиды за месяц') +
+          card(leadsYear, 'Лиды за год')
+        ) +
+        section('Сделки (завершённые)',
+          card(doneDay, 'Сделок за день') +
+          card(doneMonth, 'Сделок за месяц') +
+          card(doneYear, 'Сделок за год')
+        ) +
+        section('Заработано',
+          card(formatSum(earnedDay), 'За день') +
+          card(formatSum(earnedMonth), 'За месяц') +
+          card(formatSum(earnedYear), 'За год')
+        ) +
+        section('Сумма сделок (по созданию)',
+          card(formatSum(sumDay), 'За день') +
+          card(formatSum(sumMonth), 'За месяц') +
+          card(formatSum(sumYear), 'За год')
+        ) +
+        section('Воронка за день', stageDayHtml) +
+        section('Воронка за месяц', stageMonthHtml);
     }
 
     // ========== ACCOUNT ==========
