@@ -78,11 +78,18 @@
       background-clip: text;
     }
 
-    .theme-toggle {
+    .header-actions {
       position: absolute;
-      right: 16px;
+      right: 12px;
       top: 50%;
       transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-btn,
+    .theme-toggle {
       background: transparent;
       border: 1px solid var(--border);
       border-radius: 50%;
@@ -97,12 +104,14 @@
       padding: 0;
     }
 
+    .header-btn:hover,
     .theme-toggle:hover {
       border-color: var(--primary);
       color: var(--primary);
     }
 
-    .theme-toggle svg {
+    .theme-toggle svg,
+    .header-btn svg {
       width: 18px;
       height: 18px;
       stroke: currentColor;
@@ -1103,7 +1112,17 @@
   <header class="header">
     <button class="menu-toggle" id="menuToggle" aria-label="Меню">☰</button>
     <div class="logo">MY CRM</div>
-    <button class="theme-toggle" id="themeToggle" aria-label="Тема"></button>
+    <div class="header-actions">
+      <button class="header-btn" id="expandBtn" aria-label="На весь экран" title="На весь экран">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+      </button>
+      <button class="theme-toggle" id="themeToggle" aria-label="Тема"></button>
+    </div>
   </header>
 
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -1358,31 +1377,107 @@
     }
 
     // ========== STORAGE ==========
-    function loadData() {
+    const API_BASE = 'https://late-band-38abmycrmbackend.mihailbelov1906.workers.dev';
+    let tg = null;
+    let currentTheme = 'light';
+    let saveTimer = null;
+
+    function getUserId() {
       try {
-        deals = JSON.parse(localStorage.getItem('crm') || '[]');
-        tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
-        profile = JSON.parse(localStorage.getItem('profile') || '{"name":"Фрилансер"}');
-        const theme = localStorage.getItem('th') || 'light';
-        document.documentElement.setAttribute('data-theme', theme);
-        setThemeIcon(theme);
+        return (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
+          ? String(tg.initDataUnsafe.user.id)
+          : 'test_user';
       } catch (e) {
-        deals = [];
-        tasks = [];
-        profile = { name: 'Фрилансер' };
+        return 'test_user';
       }
     }
 
+    async function loadData() {
+      try {
+        const response = await fetch(API_BASE + '/load', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: getUserId() })
+        });
+        const result = await response.json();
+        const data = result.data || result || {};
+
+        // Поддержка формата: либо объект {deals,tasks,profile,theme}, либо просто массив сделок
+        if (Array.isArray(data)) {
+          deals = data;
+          tasks = [];
+          profile = { name: 'Фрилансер' };
+        } else {
+          deals = data.deals || data.crm || [];
+          tasks = data.tasks || [];
+          profile = data.profile || { name: 'Фрилансер' };
+          if (data.theme) currentTheme = data.theme;
+        }
+
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        setThemeIcon(currentTheme);
+      } catch (e) {
+        console.error('Ошибка загрузки:', e);
+        deals = [];
+        tasks = [];
+        profile = { name: 'Фрилансер' };
+        // Фоллбек на localStorage, если сервер недоступен
+        try {
+          const localCrm = localStorage.getItem('crm');
+          const localTasks = localStorage.getItem('tasks');
+          const localProfile = localStorage.getItem('profile');
+          const localTheme = localStorage.getItem('th');
+          if (localCrm) deals = JSON.parse(localCrm);
+          if (localTasks) tasks = JSON.parse(localTasks);
+          if (localProfile) profile = JSON.parse(localProfile);
+          if (localTheme) currentTheme = localTheme;
+          document.documentElement.setAttribute('data-theme', currentTheme);
+          setThemeIcon(currentTheme);
+        } catch (e2) { /* ignore */ }
+      }
+    }
+
+    function saveAll() {
+      const payload = {
+        userId: getUserId(),
+        data: {
+          deals,
+          tasks,
+          profile,
+          theme: currentTheme
+        }
+      };
+      fetch(API_BASE + '/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(err => console.error('Ошибка сохранения:', err));
+
+      // Дублируем в localStorage как кэш офлайн
+      try {
+        localStorage.setItem('crm', JSON.stringify(deals));
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        localStorage.setItem('profile', JSON.stringify(profile));
+        localStorage.setItem('th', currentTheme);
+      } catch (e) { /* ignore */ }
+    }
+
+    // Антиспам: не долбим сервер на каждое движение мыши
+    function scheduleSave() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveAll, 400);
+    }
+
     function saveDeals() {
-      localStorage.setItem('crm', JSON.stringify(deals));
+      scheduleSave();
     }
 
     function saveTasks() {
-      localStorage.setItem('tasks', JSON.stringify(tasks));
+      scheduleSave();
     }
 
     function saveProfile() {
-      localStorage.setItem('profile', JSON.stringify(profile));
+      scheduleSave();
     }
 
     // ========== HELPERS ==========
@@ -2269,24 +2364,37 @@
     }
 
     // ========== INIT ==========
-    function init() {
-      // Разворачиваем приложение на весь экран в Telegram
+    async function init() {
+      // Telegram WebApp
       if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.ready();
-        window.Telegram.WebApp.expand();
+        tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
       }
 
-      loadData();
+      await loadData();
       renderKanban();
       renderAccount();
+
+      // Кнопка «На весь экран»
+      document.getElementById('expandBtn').addEventListener('click', () => {
+        if (tg && typeof tg.expand === 'function') {
+          tg.expand();
+        }
+        // Также пробуем браузерный fullscreen (для открытия вне Telegram)
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      });
 
       // Theme toggle
       document.getElementById('themeToggle').addEventListener('click', () => {
         const current = document.documentElement.getAttribute('data-theme') || 'light';
         const next = current === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('th', next);
+        currentTheme = next;
         setThemeIcon(next);
+        scheduleSave();
       });
 
       // Navigation
@@ -2352,15 +2460,13 @@
 
       document.getElementById('resetDataBtn').addEventListener('click', () => {
         if (!confirm('Удалить ВСЕ данные? Это действие нельзя отменить.')) return;
-        localStorage.removeItem('crm');
-        localStorage.removeItem('tasks');
-        localStorage.removeItem('profile');
-        localStorage.removeItem('th');
         deals = [];
         tasks = [];
         profile = { name: 'Фрилансер' };
+        currentTheme = 'light';
         document.documentElement.setAttribute('data-theme', 'light');
         setThemeIcon('light');
+        saveAll(); // сразу пишем пустые данные на сервер
         renderKanban();
         renderTasks();
         renderAnalytics();
